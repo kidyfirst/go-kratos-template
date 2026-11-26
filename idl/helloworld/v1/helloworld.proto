@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package helloworld.v1;
+
+import "google/api/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/atreus-go/idl/helloworld/v1;v1";
+option java_multiple_files = true;
+option java_package = "dev.kratos.api.helloworld.v1";
+
+// The greeting service definition.
+service Greeter {
+  // Sends a greeting
+  rpc SayHello (HelloRequest) returns (HelloReply) {
+    option (google.api.http) = {
+      get: "/helloworld/{name}"
+    };
+  }
+
+  // Creates a greeting
+  rpc CreateHello (CreateHelloRequest) returns (HelloReply) {
+    option (google.api.http) = {
+      post: "/helloworld"
+      body: "*"
+    };
+  }
+
+  // Gets a greeting by id
+  rpc GetHello (GetHelloRequest) returns (HelloReply) {
+    option (google.api.http) = {
+      get: "/v1/hello"
+    };
+  }
+}
+
+// The request message containing the user's name.
+message HelloRequest {
+  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 50}];
+}
+
+// The response message containing the greetings
+message HelloReply {
+  string message = 1;
+  int64 timestamp = 2;
+}
+
+message CreateHelloRequest {
+  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 50}];
+  string content = 2;
+}
+
+message GetHelloRequest {
+  int64 id = 1;
+}
