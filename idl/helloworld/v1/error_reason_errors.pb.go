@@ -23,26 +23,38 @@ func ErrorGreeterUnspecified(format string, args ...interface{}) *errors.Error {
 	return errors.New(500, ErrorReason_GREETER_UNSPECIFIED.String(), fmt.Sprintf(format, args...))
 }
 
-func IsUserNotFound(err error) bool {
+func IsGreetingNotFound(err error) bool {
 	if err == nil {
 		return false
 	}
 	e := errors.FromError(err)
-	return e.Reason == ErrorReason_USER_NOT_FOUND.String() && e.Code == 404
+	return e.Reason == ErrorReason_GREETING_NOT_FOUND.String() && e.Code == 404
 }
 
-func ErrorUserNotFound(format string, args ...interface{}) *errors.Error {
-	return errors.New(404, ErrorReason_USER_NOT_FOUND.String(), fmt.Sprintf(format, args...))
+func ErrorGreetingNotFound(format string, args ...interface{}) *errors.Error {
+	return errors.New(404, ErrorReason_GREETING_NOT_FOUND.String(), fmt.Sprintf(format, args...))
 }
 
-func IsInvalidName(err error) bool {
+func IsInvalidArgument(err error) bool {
 	if err == nil {
 		return false
 	}
 	e := errors.FromError(err)
-	return e.Reason == ErrorReason_INVALID_NAME.String() && e.Code == 400
+	return e.Reason == ErrorReason_INVALID_ARGUMENT.String() && e.Code == 400
 }
 
-func ErrorInvalidName(format string, args ...interface{}) *errors.Error {
-	return errors.New(400, ErrorReason_INVALID_NAME.String(), fmt.Sprintf(format, args...))
+func ErrorInvalidArgument(format string, args ...interface{}) *errors.Error {
+	return errors.New(400, ErrorReason_INVALID_ARGUMENT.String(), fmt.Sprintf(format, args...))
+}
+
+func IsGreetingAlreadyExists(err error) bool {
+	if err == nil {
+		return false
+	}
+	e := errors.FromError(err)
+	return e.Reason == ErrorReason_GREETING_ALREADY_EXISTS.String() && e.Code == 409
+}
+
+func ErrorGreetingAlreadyExists(format string, args ...interface{}) *errors.Error {
+	return errors.New(409, ErrorReason_GREETING_ALREADY_EXISTS.String(), fmt.Sprintf(format, args...))
 }

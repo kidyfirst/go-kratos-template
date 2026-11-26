@@ -1,79 +1,79 @@
-# Repository Guidelines & Architecture Contract
+# Repository Guidelines & Layering Contract
 
-本项目为基于 Go 语言与 Kratos 微服务生态构建的单仓多模块（Multi-Module Monorepo）工程。
-严格遵循 Clean Architecture / DDD 与 kratos-layout 分层规范。
+本工程为基于 **Go 1.24+** 与 **Kratos v2** 构建的 **Multi-Module Monorepo（单仓多模块）** 微服务工作区。
+所有研发与 AI Agent 协作均须严格遵守本文件声明的分层与依赖倒置契约。
 
-## 1. 仓库布局与职责边界
+---
+
+## 1. 模块划分与目录结构
 
 ```text
-├── go.work                  Go 工作区，本地统一联调 atreus、idl、app/helloworld
-├── Makefile                 全局自动化脚本 (init, api, wire, build, test, run)
-├── atreus/                  核心基础框架 (封装 Kratos v2、日志、中间件、传输层、存储客户端)
-│   └── go.mod               module: github.com/atreus-go/atreus
-├── idl/                     IDL 与 Protobuf 统一契约管理模块
-│   ├── third_party/         公共 Proto 依赖 (google/api, validate, errors)
-│   ├── helloworld/v1/       业务契约定义 (proto 与自动生成的 pb/http/grpc/errors 代码)
-│   └── go.mod               module: github.com/atreus-go/idl
+├── go.work                        Go Workspace 定义（本地零侵入串联多模块）
+├── Makefile                       统一研发入口 (api, config, wire, vet, test, build, run, all)
+├── atreus/                        基础框架模块 (github.com/atreus-go/atreus)
+│   ├── atreus.go                  App 生命周期与优雅停机钩子 (BeforeStart/AfterStart/StopTimeout)
+│   ├── config/                    多源配置加载 (YAML 文件 + ATREUS_ 环境变量覆盖)
+│   ├── log/                       并发安全 Console / NDJSON 结构化日志，自动注入 OpenTelemetry TraceID/SpanID
+│   ├── errors/                    结构化状态码与错误原因封装
+│   ├── middleware/                标准中间件链 (recovery -> tracing -> metadata -> logging -> validate -> auth)
+│   ├── transport/                 HTTP (/healthz, CORS) 与 gRPC (grpc.health.v1, Reflection) Server/Client 封装
+│   └── pkg/                       GORM (慢 SQL 审计与连接池) 与 Redis 客户端构建器
+├── idl/                           IDL 契约中心模块 (github.com/atreus-go/idl)
+│   ├── third_party/               标准公共 Proto (google/api, validate, errors)
+│   ├── openapi.yaml               自动生成的 OpenAPI v3 接口规范
+│   └── helloworld/v1/             业务服务 Proto 与生成代码 (pb, http, grpc, validate, errors)
 └── app/
-    └── helloworld/          基于 kratos-layout 规范实现的微服务
-        ├── cmd/             服务入口 main.go 与 Wire 依赖注入 (wire.go, wire_gen.go)
-        ├── configs/         服务运行时配置 (config.yaml)
-        ├── internal/
-        │   ├── conf/        配置 Proto 定义与生成映射
-        │   ├── biz/         领域业务模型层 (DO、Usecase、Repo 抽象接口、业务错误)
-        │   ├── data/        数据访问层 (PO、Repo 实现、存储资源连接)
-        │   ├── service/     契约传输适配层 (实现 IDL 定义的 HTTP/gRPC Server, DTO ↔ DO)
-        │   └── server/      HTTP / gRPC 服务装配与 Atreus 中间件绑定
-        └── go.mod           module: github.com/atreus-go/app/helloworld
+    └── helloworld/                遵循 kratos-layout 标准规范的业务微服务
+        ├── cmd/helloworld/        入口 main.go 与 Google Wire 依赖注入装配 (wire.go / wire_gen.go)
+        ├── configs/config.yaml    运行时配置（严禁提交真实密钥）
+        └── internal/
+            ├── conf/              配置 Proto 与生成结构
+            ├── server/            HTTP / gRPC Server 注册与配置绑定
+            ├── service/           传输适配层 (DTO ↔ DO 转换)
+            ├── biz/               核心领域层 (DO、Usecase、Repo 接口、ListOption、类型化业务错误)
+            └── data/              数据持久化层 (PO、Repo 实现、DO ↔ PO 转换、存储客户端)
 ```
 
-## 2. 分层流转与依赖准则 (Layering & Dependency Rules)
+---
 
-系统内三种数据模型在三层间单向流动：
-- **DTO (Data Transfer Object)**: IDL Proto 生成的 Request / Response 对象。
-- **DO (Domain Object)**: 纯粹的领域业务对象，无 proto 标签，无存储层数据库 tags。
-- **PO (Persistent Object)**: 存储持久化对象，严格归 `data` 层所有。
+## 2. 严格分层与依赖单向流转规则 (Layering & Dependency Rules)
+
+系统存在三种严格隔离的数据形态，严禁跨层混用：
 
 ```text
-Client ──► DTO ──► service ──► DO ──► biz ──► DO ──► data ──► PO ──► Storage
-                               ▲                ▲
-                               │ declares       │ implements
-                               └─── Repo IF ────┘
+   Client ──► DTO ──► service ──► DO ──► biz ──► DO ──► data ──► PO ──► Storage
+                                  ▲                ▲
+                                  │ declares       │ implements
+                                  └─── Repo IF ────┘
+
+   DTO (Data Transfer Object) : IDL 生成的 Protobuf Request / Response 消息
+   DO  (Domain Object)        : 纯净业务领域模型（无 protobuf 标签、无 ORM/DB 标签）
+   PO  (Persistent Object)    : 存储结构模型，严格私有于 internal/data 包内
 ```
 
-| 层级 (Layer) | 拥有的核心对象 | 跨边界数据契约 | 严禁引用的内容 |
-|:---|:---|:---|:---|
-| **service** | 无 | DTO ↔ DO | 严禁接触 PO、严禁直连 DB/Cache 等 Storage Client |
-| **biz** | DO | DO | 严禁依赖 service、严禁依赖 data、严禁接触 DTO/PO |
-| **data** | PO | DO ↔ PO | 严禁依赖 service、严禁依赖 DTO |
-| **cmd** | 依赖注入装配 | 全局依赖 | 仅做 Wire 装配，不写业务逻辑 |
+| 层级 | 拥有模型 | 边界转换职责 | 严禁出现的行为或依赖 |
+| :--- | :--- | :--- | :--- |
+| **`service`** | — | `DTO ↔ DO` | 严禁导入 `data`；严禁接触 PO 或存储客户端；严禁编写业务规则或拼接业务文案 |
+| **`biz`** | `DO` | `DO` | 严禁导入 `service` 或 `data`；仅允许导入 `idl/...` 的错误枚举/错误构造函数 |
+| **`data`** | `PO` | `DO ↔ PO` | 严禁导入 `service` 或 DTO；查无记录必须返回 `biz.Err...NotFound`，严禁在存储层伪造业务兜底默认值 |
+| **`server`** | — | 路由注册 | 仅构造 HTTP/gRPC Server 并注册 Service，不包含任何业务逻辑 |
+| **`cmd`** | — | Wire 注入 | 全工程唯一组装各层 `ProviderSet` 的入口 |
 
-### 各层详细设计约定
+---
 
-1. **service (DTO ↔ DO)**
-   - 继承 `Unimplemented<Resource>Server`。
-   - 接收 DTO，校验基础入参后调用 `biz` 层的 Usecase。
-   - 返回时直接将 DO 装配为 DTO 返回。
-   - 绝不编写具体的业务规则。
+## 3. 各层实现细则
 
-2. **biz (DO only)**
-   - 声明领域对象 `type <Resource> struct`。
-   - 声明仓储接口 `type <Resource>Repo interface`，由 data 层实现。
-   - 拥有 `type <Resource>Usecase struct` 业务编排逻辑。
-   - 拥有类型化业务错误（结合 IDL `error_reason.proto`）。
-
-3. **data (DO ↔ PO)**
-   - 实现 `biz.<Resource>Repo` 接口。构造函数必须返回接口：`func New<Resource>Repo(...) biz.<Resource>Repo`。
-   - PO 类型只在 `data` 内部流转，通过 `new<Resource>(do)` 与 `toBiz(po)` 进行双向转换。
-   - 聚合存储长连接资源（`*Data`）。
-
-4. **server**
-   - 通过 `atreus/transport/http` 与 `atreus/transport/grpc` 快速装配服务。
-   - 挂载标准中间件：Panic 恢复（`recovery`）、访问日志（`logging`）、参数校验（`validate`）。
-
-## 3. 代码生成与迭代准则
-
-- 严禁手动修改 `*.pb.go`、`*_http.pb.go`、`*_grpc.pb.go` 及 `wire_gen.go`。
-- 修改 Proto 契约：修改 `idl/` 对应文件后执行 `make api`。
-- 修改依赖注入：修改各层的 `ProviderSet` 后执行 `make wire`。
-- 保证无外部不可控私网依赖（不依赖任何内部私网仓库）。
+1. **`service` 层**：
+   - 嵌入 `v1.Unimplemented<Resource>Server`。
+   - 使用 `convert<Resource>(dto)` 将请求转为 DO，使用 `convert<Resource>Reply(do)` 将结果转为响应 DTO。
+2. **`biz` 层**：
+   - 声明 `type <Resource>Repo interface`（依赖倒置边界）。
+   - 提供 `ListOption`（`ListOffset`、`ListLimit`），避免上层感知底层存储查询原语。
+   - 使用 `idl` 生成的类型化错误（如 `v1.ErrorGreetingNotFound`、`v1.IsGreetingNotFound`）。
+3. **`data` 层**：
+   - `New<Resource>Repo` 返回 `biz.<Resource>Repo` 接口类型，绝不暴露具体结构体。
+   - 使用 `new<Resource>(do, ...)` 与 `toBiz(po)` 完成深拷贝转换，防止外部修改污染内部存储状态。
+   - 列表分页查询必须具备确定性的全序排序键（例如 `CreatedAt` + 主键），严禁直接遍历无序 `map` 分页。
+4. **代码生成与测试规范**：
+   - 严禁手改任何 `*.pb.go`、`*.pb.validate.go`、`*_errors.pb.go`、`wire_gen.go`。
+   - 每次契约或注入变更后执行 `make all`，确保代码生成、`go vet` 与 `go test -race` 全部通过。

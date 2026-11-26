@@ -3,53 +3,104 @@ syntax = "proto3";
 package helloworld.v1;
 
 import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
 import "validate/validate.proto";
 
 option go_package = "github.com/atreus-go/idl/helloworld/v1;v1";
 option java_multiple_files = true;
 option java_package = "dev.kratos.api.helloworld.v1";
 
-// The greeting service definition.
+// Greeter provides both classic greeting RPCs and resource-oriented Greeting CRUD operations.
 service Greeter {
-  // Sends a greeting
+  // SayHello returns a personalized greeting for the given name.
   rpc SayHello (HelloRequest) returns (HelloReply) {
     option (google.api.http) = {
       get: "/helloworld/{name}"
     };
   }
 
-  // Creates a greeting
-  rpc CreateHello (CreateHelloRequest) returns (HelloReply) {
+  // CreateGreeting persists a custom greeting resource.
+  rpc CreateGreeting (CreateGreetingRequest) returns (Greeting) {
     option (google.api.http) = {
-      post: "/helloworld"
-      body: "*"
+      post: "/v1/greetings"
+      body: "greeting"
+      additional_bindings {
+        post: "/helloworld"
+        body: "greeting"
+      }
     };
   }
 
-  // Gets a greeting by id
-  rpc GetHello (GetHelloRequest) returns (HelloReply) {
+  // GetGreeting retrieves a persisted greeting by its unique name.
+  rpc GetGreeting (GetGreetingRequest) returns (Greeting) {
     option (google.api.http) = {
-      get: "/v1/hello"
+      get: "/v1/greetings/{name}"
+    };
+  }
+
+  // ListGreetings lists persisted greetings with offset/limit pagination.
+  rpc ListGreetings (ListGreetingsRequest) returns (ListGreetingsReply) {
+    option (google.api.http) = {
+      get: "/v1/greetings"
+    };
+  }
+
+  // UpdateGreeting updates the message of an existing greeting resource.
+  rpc UpdateGreeting (UpdateGreetingRequest) returns (Greeting) {
+    option (google.api.http) = {
+      patch: "/v1/greetings/{greeting.name}"
+      body: "greeting"
+    };
+  }
+
+  // DeleteGreeting removes a greeting resource by name.
+  rpc DeleteGreeting (DeleteGreetingRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/greetings/{name}"
     };
   }
 }
 
-// The request message containing the user's name.
+// Greeting is the canonical resource DTO exposed over HTTP/JSON and gRPC.
+message Greeting {
+  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 64}];
+  string content = 2 [(validate.rules).string = {min_len: 1, max_len: 500}];
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp updated_at = 4;
+}
+
 message HelloRequest {
-  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 50}];
+  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 64}];
 }
 
-// The response message containing the greetings
 message HelloReply {
   string message = 1;
-  int64 timestamp = 2;
+  google.protobuf.Timestamp replied_at = 2;
 }
 
-message CreateHelloRequest {
-  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 50}];
-  string content = 2;
+message CreateGreetingRequest {
+  Greeting greeting = 1 [(validate.rules).message.required = true];
 }
 
-message GetHelloRequest {
-  int64 id = 1;
+message GetGreetingRequest {
+  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 64}];
+}
+
+message ListGreetingsRequest {
+  int32 page_size = 1 [(validate.rules).int32 = {gte: 0, lte: 100}];
+  int32 page_offset = 2 [(validate.rules).int32 = {gte: 0}];
+}
+
+message ListGreetingsReply {
+  repeated Greeting greetings = 1;
+  int32 total = 2;
+}
+
+message UpdateGreetingRequest {
+  Greeting greeting = 1 [(validate.rules).message.required = true];
+}
+
+message DeleteGreetingRequest {
+  string name = 1 [(validate.rules).string = {min_len: 1, max_len: 64}];
 }

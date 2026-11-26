@@ -1,0 +1,184 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: Greeter API
+    description: Greeter provides both classic greeting RPCs and resource-oriented Greeting CRUD operations.
+    version: 0.0.1
+paths:
+    /helloworld:
+        post:
+            tags:
+                - Greeter
+            description: CreateGreeting persists a custom greeting resource.
+            operationId: Greeter_CreateGreeting
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/helloworld.v1.Greeting'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/helloworld.v1.Greeting'
+    /helloworld/{name}:
+        get:
+            tags:
+                - Greeter
+            description: SayHello returns a personalized greeting for the given name.
+            operationId: Greeter_SayHello
+            parameters:
+                - name: name
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/helloworld.v1.HelloReply'
+    /v1/greetings:
+        get:
+            tags:
+                - Greeter
+            description: ListGreetings lists persisted greetings with offset/limit pagination.
+            operationId: Greeter_ListGreetings
+            parameters:
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageOffset
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/helloworld.v1.ListGreetingsReply'
+        post:
+            tags:
+                - Greeter
+            description: CreateGreeting persists a custom greeting resource.
+            operationId: Greeter_CreateGreeting
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/helloworld.v1.Greeting'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/helloworld.v1.Greeting'
+    /v1/greetings/{greeting.name}:
+        patch:
+            tags:
+                - Greeter
+            description: UpdateGreeting updates the message of an existing greeting resource.
+            operationId: Greeter_UpdateGreeting
+            parameters:
+                - name: greeting.name
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/helloworld.v1.Greeting'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/helloworld.v1.Greeting'
+    /v1/greetings/{name}:
+        get:
+            tags:
+                - Greeter
+            description: GetGreeting retrieves a persisted greeting by its unique name.
+            operationId: Greeter_GetGreeting
+            parameters:
+                - name: name
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/helloworld.v1.Greeting'
+        delete:
+            tags:
+                - Greeter
+            description: DeleteGreeting removes a greeting resource by name.
+            operationId: Greeter_DeleteGreeting
+            parameters:
+                - name: name
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+components:
+    schemas:
+        helloworld.v1.Greeting:
+            type: object
+            properties:
+                name:
+                    type: string
+                content:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: Greeting is the canonical resource DTO exposed over HTTP/JSON and gRPC.
+        helloworld.v1.HelloReply:
+            type: object
+            properties:
+                message:
+                    type: string
+                repliedAt:
+                    type: string
+                    format: date-time
+        helloworld.v1.ListGreetingsReply:
+            type: object
+            properties:
+                greetings:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/helloworld.v1.Greeting'
+                total:
+                    type: integer
+                    format: int32
+tags:
+    - name: Greeter

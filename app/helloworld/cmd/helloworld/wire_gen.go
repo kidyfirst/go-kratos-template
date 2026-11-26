@@ -18,7 +18,7 @@ import (
 
 // Injectors from wire.go:
 
-// wireApp init kratos application.
+// wireApp builds the dependency graph for the helloworld microservice.
 func wireApp(confServer *conf.Server, confData *conf.Data, logger log.Logger) (*atreus.App, func(), error) {
 	dataData, cleanup, err := data.NewData(confData, logger)
 	if err != nil {

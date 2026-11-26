@@ -1,13 +1,20 @@
 syntax = "proto3";
-package kratos.api;
 
-option go_package = "github.com/atreus-go/app/helloworld/internal/conf;conf";
+package kratos.api;
 
 import "google/protobuf/duration.proto";
 
+option go_package = "github.com/atreus-go/app/helloworld/internal/conf;conf";
+
 message Bootstrap {
-  Server server = 1;
-  Data data = 2;
+  Log log = 1;
+  Server server = 2;
+  Data data = 3;
+}
+
+message Log {
+  string level = 1;
+  string format = 2;
 }
 
 message Server {

@@ -1,6 +1,9 @@
-GOPATH:=$(shell go env GOPATH)
-VERSION=$(shell git describe --tags --always 2>/dev/null || echo "v0.1.0")
-PROTO_FILES=$(shell find . -name "*.proto" -not -path "./third_party/*")
+GOPATH := $(shell go env GOPATH)
+export PATH := $(HOME)/go/bin:$(GOPATH)/bin:/opt/homebrew/bin:$(PATH)
+
+PROTOC_BIN := $(shell command -v protoc)
+PROTOC_INC := $(abspath $(dir $(PROTOC_BIN))/../include)
+PROTO_FILES := $(shell find . -name "*.proto" -not -path "./third_party/*")
 
 .PHONY: init
 init:
@@ -15,6 +18,7 @@ init:
 api:
 	protoc --proto_path=. \
 	       --proto_path=./third_party \
+	       --proto_path=$(PROTOC_INC) \
 	       --go_out=paths=source_relative:. \
 	       --go-http_out=paths=source_relative:. \
 	       --go-grpc_out=paths=source_relative:. \

@@ -10,6 +10,7 @@ import (
 	context "context"
 	http "github.com/go-kratos/kratos/v2/transport/http"
 	binding "github.com/go-kratos/kratos/v2/transport/http/binding"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -19,24 +20,37 @@ var _ = binding.EncodeURL
 
 const _ = http.SupportPackageIsVersion1
 
-const OperationGreeterCreateHello = "/helloworld.v1.Greeter/CreateHello"
-const OperationGreeterGetHello = "/helloworld.v1.Greeter/GetHello"
+const OperationGreeterCreateGreeting = "/helloworld.v1.Greeter/CreateGreeting"
+const OperationGreeterDeleteGreeting = "/helloworld.v1.Greeter/DeleteGreeting"
+const OperationGreeterGetGreeting = "/helloworld.v1.Greeter/GetGreeting"
+const OperationGreeterListGreetings = "/helloworld.v1.Greeter/ListGreetings"
 const OperationGreeterSayHello = "/helloworld.v1.Greeter/SayHello"
+const OperationGreeterUpdateGreeting = "/helloworld.v1.Greeter/UpdateGreeting"
 
 type GreeterHTTPServer interface {
-	// CreateHello Creates a greeting
-	CreateHello(context.Context, *CreateHelloRequest) (*HelloReply, error)
-	// GetHello Gets a greeting by id
-	GetHello(context.Context, *GetHelloRequest) (*HelloReply, error)
-	// SayHello Sends a greeting
+	// CreateGreeting CreateGreeting persists a custom greeting resource.
+	CreateGreeting(context.Context, *CreateGreetingRequest) (*Greeting, error)
+	// DeleteGreeting DeleteGreeting removes a greeting resource by name.
+	DeleteGreeting(context.Context, *DeleteGreetingRequest) (*emptypb.Empty, error)
+	// GetGreeting GetGreeting retrieves a persisted greeting by its unique name.
+	GetGreeting(context.Context, *GetGreetingRequest) (*Greeting, error)
+	// ListGreetings ListGreetings lists persisted greetings with offset/limit pagination.
+	ListGreetings(context.Context, *ListGreetingsRequest) (*ListGreetingsReply, error)
+	// SayHello SayHello returns a personalized greeting for the given name.
 	SayHello(context.Context, *HelloRequest) (*HelloReply, error)
+	// UpdateGreeting UpdateGreeting updates the message of an existing greeting resource.
+	UpdateGreeting(context.Context, *UpdateGreetingRequest) (*Greeting, error)
 }
 
 func RegisterGreeterHTTPServer(s *http.Server, srv GreeterHTTPServer) {
 	r := s.Route("/")
 	r.GET("/helloworld/{name}", _Greeter_SayHello0_HTTP_Handler(srv))
-	r.POST("/helloworld", _Greeter_CreateHello0_HTTP_Handler(srv))
-	r.GET("/v1/hello", _Greeter_GetHello0_HTTP_Handler(srv))
+	r.POST("/helloworld", _Greeter_CreateGreeting0_HTTP_Handler(srv))
+	r.POST("/v1/greetings", _Greeter_CreateGreeting1_HTTP_Handler(srv))
+	r.GET("/v1/greetings/{name}", _Greeter_GetGreeting0_HTTP_Handler(srv))
+	r.GET("/v1/greetings", _Greeter_ListGreetings0_HTTP_Handler(srv))
+	r.PATCH("/v1/greetings/{greeting.name}", _Greeter_UpdateGreeting0_HTTP_Handler(srv))
+	r.DELETE("/v1/greetings/{name}", _Greeter_DeleteGreeting0_HTTP_Handler(srv))
 }
 
 func _Greeter_SayHello0_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Context) error {
@@ -61,54 +75,151 @@ func _Greeter_SayHello0_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Contex
 	}
 }
 
-func _Greeter_CreateHello0_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Context) error {
+func _Greeter_CreateGreeting0_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
-		var in CreateHelloRequest
-		if err := ctx.Bind(&in); err != nil {
+		var in CreateGreetingRequest
+		if err := ctx.Bind(&in.Greeting); err != nil {
 			return err
 		}
 		if err := ctx.BindQuery(&in); err != nil {
 			return err
 		}
-		http.SetOperation(ctx, OperationGreeterCreateHello)
+		http.SetOperation(ctx, OperationGreeterCreateGreeting)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.CreateHello(ctx, req.(*CreateHelloRequest))
+			return srv.CreateGreeting(ctx, req.(*CreateGreetingRequest))
 		})
 		out, err := h(ctx, &in)
 		if err != nil {
 			return err
 		}
-		reply := out.(*HelloReply)
+		reply := out.(*Greeting)
 		return ctx.Result(200, reply)
 	}
 }
 
-func _Greeter_GetHello0_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Context) error {
+func _Greeter_CreateGreeting1_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
-		var in GetHelloRequest
+		var in CreateGreetingRequest
+		if err := ctx.Bind(&in.Greeting); err != nil {
+			return err
+		}
 		if err := ctx.BindQuery(&in); err != nil {
 			return err
 		}
-		http.SetOperation(ctx, OperationGreeterGetHello)
+		http.SetOperation(ctx, OperationGreeterCreateGreeting)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.GetHello(ctx, req.(*GetHelloRequest))
+			return srv.CreateGreeting(ctx, req.(*CreateGreetingRequest))
 		})
 		out, err := h(ctx, &in)
 		if err != nil {
 			return err
 		}
-		reply := out.(*HelloReply)
+		reply := out.(*Greeting)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _Greeter_GetGreeting0_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in GetGreetingRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationGreeterGetGreeting)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.GetGreeting(ctx, req.(*GetGreetingRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*Greeting)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _Greeter_ListGreetings0_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ListGreetingsRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationGreeterListGreetings)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListGreetings(ctx, req.(*ListGreetingsRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ListGreetingsReply)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _Greeter_UpdateGreeting0_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in UpdateGreetingRequest
+		if err := ctx.Bind(&in.Greeting); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationGreeterUpdateGreeting)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.UpdateGreeting(ctx, req.(*UpdateGreetingRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*Greeting)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _Greeter_DeleteGreeting0_HTTP_Handler(srv GreeterHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in DeleteGreetingRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationGreeterDeleteGreeting)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.DeleteGreeting(ctx, req.(*DeleteGreetingRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*emptypb.Empty)
 		return ctx.Result(200, reply)
 	}
 }
 
 type GreeterHTTPClient interface {
-	// CreateHello Creates a greeting
-	CreateHello(ctx context.Context, req *CreateHelloRequest, opts ...http.CallOption) (rsp *HelloReply, err error)
-	// GetHello Gets a greeting by id
-	GetHello(ctx context.Context, req *GetHelloRequest, opts ...http.CallOption) (rsp *HelloReply, err error)
-	// SayHello Sends a greeting
+	// CreateGreeting CreateGreeting persists a custom greeting resource.
+	CreateGreeting(ctx context.Context, req *CreateGreetingRequest, opts ...http.CallOption) (rsp *Greeting, err error)
+	// DeleteGreeting DeleteGreeting removes a greeting resource by name.
+	DeleteGreeting(ctx context.Context, req *DeleteGreetingRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	// GetGreeting GetGreeting retrieves a persisted greeting by its unique name.
+	GetGreeting(ctx context.Context, req *GetGreetingRequest, opts ...http.CallOption) (rsp *Greeting, err error)
+	// ListGreetings ListGreetings lists persisted greetings with offset/limit pagination.
+	ListGreetings(ctx context.Context, req *ListGreetingsRequest, opts ...http.CallOption) (rsp *ListGreetingsReply, err error)
+	// SayHello SayHello returns a personalized greeting for the given name.
 	SayHello(ctx context.Context, req *HelloRequest, opts ...http.CallOption) (rsp *HelloReply, err error)
+	// UpdateGreeting UpdateGreeting updates the message of an existing greeting resource.
+	UpdateGreeting(ctx context.Context, req *UpdateGreetingRequest, opts ...http.CallOption) (rsp *Greeting, err error)
 }
 
 type GreeterHTTPClientImpl struct {
@@ -119,26 +230,40 @@ func NewGreeterHTTPClient(client *http.Client) GreeterHTTPClient {
 	return &GreeterHTTPClientImpl{client}
 }
 
-// CreateHello Creates a greeting
-func (c *GreeterHTTPClientImpl) CreateHello(ctx context.Context, in *CreateHelloRequest, opts ...http.CallOption) (*HelloReply, error) {
-	var out HelloReply
-	pattern := "/helloworld"
+// CreateGreeting CreateGreeting persists a custom greeting resource.
+func (c *GreeterHTTPClientImpl) CreateGreeting(ctx context.Context, in *CreateGreetingRequest, opts ...http.CallOption) (*Greeting, error) {
+	var out Greeting
+	pattern := "/v1/greetings"
 	path := binding.EncodeURL(pattern, in, false)
-	opts = append(opts, http.Operation(OperationGreeterCreateHello))
+	opts = append(opts, http.Operation(OperationGreeterCreateGreeting))
 	opts = append(opts, http.PathTemplate(pattern))
-	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	err := c.cc.Invoke(ctx, "POST", path, in.Greeting, &out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// GetHello Gets a greeting by id
-func (c *GreeterHTTPClientImpl) GetHello(ctx context.Context, in *GetHelloRequest, opts ...http.CallOption) (*HelloReply, error) {
-	var out HelloReply
-	pattern := "/v1/hello"
+// DeleteGreeting DeleteGreeting removes a greeting resource by name.
+func (c *GreeterHTTPClientImpl) DeleteGreeting(ctx context.Context, in *DeleteGreetingRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
+	var out emptypb.Empty
+	pattern := "/v1/greetings/{name}"
 	path := binding.EncodeURL(pattern, in, true)
-	opts = append(opts, http.Operation(OperationGreeterGetHello))
+	opts = append(opts, http.Operation(OperationGreeterDeleteGreeting))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "DELETE", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetGreeting GetGreeting retrieves a persisted greeting by its unique name.
+func (c *GreeterHTTPClientImpl) GetGreeting(ctx context.Context, in *GetGreetingRequest, opts ...http.CallOption) (*Greeting, error) {
+	var out Greeting
+	pattern := "/v1/greetings/{name}"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationGreeterGetGreeting))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
 	if err != nil {
@@ -147,7 +272,21 @@ func (c *GreeterHTTPClientImpl) GetHello(ctx context.Context, in *GetHelloReques
 	return &out, nil
 }
 
-// SayHello Sends a greeting
+// ListGreetings ListGreetings lists persisted greetings with offset/limit pagination.
+func (c *GreeterHTTPClientImpl) ListGreetings(ctx context.Context, in *ListGreetingsRequest, opts ...http.CallOption) (*ListGreetingsReply, error) {
+	var out ListGreetingsReply
+	pattern := "/v1/greetings"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationGreeterListGreetings))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SayHello SayHello returns a personalized greeting for the given name.
 func (c *GreeterHTTPClientImpl) SayHello(ctx context.Context, in *HelloRequest, opts ...http.CallOption) (*HelloReply, error) {
 	var out HelloReply
 	pattern := "/helloworld/{name}"
@@ -155,6 +294,20 @@ func (c *GreeterHTTPClientImpl) SayHello(ctx context.Context, in *HelloRequest, 
 	opts = append(opts, http.Operation(OperationGreeterSayHello))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// UpdateGreeting UpdateGreeting updates the message of an existing greeting resource.
+func (c *GreeterHTTPClientImpl) UpdateGreeting(ctx context.Context, in *UpdateGreetingRequest, opts ...http.CallOption) (*Greeting, error) {
+	var out Greeting
+	pattern := "/v1/greetings/{greeting.name}"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationGreeterUpdateGreeting))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "PATCH", path, in.Greeting, &out, opts...)
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,6 @@
 module github.com/atreus-go/app/helloworld
 
-go 1.22
+go 1.24
 
 require (
 	github.com/atreus-go/atreus v0.0.0
@@ -16,11 +16,14 @@ require (
 	github.com/felixge/httpsnoop v1.0.3 // indirect
 	github.com/fsnotify/fsnotify v1.6.0 // indirect
 	github.com/go-kratos/aegis v0.2.0 // indirect
+	github.com/go-logr/logr v1.4.1 // indirect
+	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-playground/form/v4 v4.2.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/handlers v1.5.2 // indirect
 	github.com/gorilla/mux v1.8.1 // indirect
 	go.opentelemetry.io/otel v1.24.0 // indirect
+	go.opentelemetry.io/otel/metric v1.24.0 // indirect
 	go.opentelemetry.io/otel/trace v1.24.0 // indirect
 	golang.org/x/net v0.25.0 // indirect
 	golang.org/x/sync v0.7.0 // indirect
@@ -32,6 +35,7 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/atreus-go/atreus => ../../atreus
-
-replace github.com/atreus-go/idl => ../../idl
+replace (
+	github.com/atreus-go/atreus => ../../atreus
+	github.com/atreus-go/idl => ../../idl
+)

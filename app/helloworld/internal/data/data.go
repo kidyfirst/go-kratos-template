@@ -1,31 +1,34 @@
+// Package data owns Persistent Objects (PO), storage clients, and repository
+// implementations. It converts DO <-> PO at its boundary and never imports DTOs or service.
 package data
 
 import (
 	"sync"
 
 	"github.com/atreus-go/app/helloworld/internal/conf"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/atreus-go/atreus/log"
 	"github.com/google/wire"
 )
 
-// ProviderSet is data providers.
+// ProviderSet wires data-layer constructors.
 var ProviderSet = wire.NewSet(NewData, NewGreeterRepo)
 
-// Data .
+// Data aggregates long-lived storage handles shared across repositories.
 type Data struct {
 	log   *log.Helper
 	mu    sync.RWMutex
-	store map[string]*greeterPO
+	store map[string]*greetingPO
 }
 
-// NewData .
-func NewData(c *conf.Data, logger log.Logger) (*Data, func(), error) {
-	cleanup := func() {
-		log.NewHelper(logger).Info("closing the data resources")
-	}
+// NewData initializes storage resources and returns a deterministic cleanup closure.
+func NewData(_ *conf.Data, logger log.Logger) (*Data, func(), error) {
+	helper := log.NewHelper(log.With(logger, "module", "helloworld/data"))
 	d := &Data{
-		log:   log.NewHelper(log.With(logger, "module", "data")),
-		store: make(map[string]*greeterPO),
+		log:   helper,
+		store: make(map[string]*greetingPO),
+	}
+	cleanup := func() {
+		helper.Info("closing data layer resources")
 	}
 	return d, cleanup, nil
 }

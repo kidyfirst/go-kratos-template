@@ -11,6 +11,7 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -19,21 +20,30 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	Greeter_SayHello_FullMethodName    = "/helloworld.v1.Greeter/SayHello"
-	Greeter_CreateHello_FullMethodName = "/helloworld.v1.Greeter/CreateHello"
-	Greeter_GetHello_FullMethodName    = "/helloworld.v1.Greeter/GetHello"
+	Greeter_SayHello_FullMethodName       = "/helloworld.v1.Greeter/SayHello"
+	Greeter_CreateGreeting_FullMethodName = "/helloworld.v1.Greeter/CreateGreeting"
+	Greeter_GetGreeting_FullMethodName    = "/helloworld.v1.Greeter/GetGreeting"
+	Greeter_ListGreetings_FullMethodName  = "/helloworld.v1.Greeter/ListGreetings"
+	Greeter_UpdateGreeting_FullMethodName = "/helloworld.v1.Greeter/UpdateGreeting"
+	Greeter_DeleteGreeting_FullMethodName = "/helloworld.v1.Greeter/DeleteGreeting"
 )
 
 // GreeterClient is the client API for Greeter service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type GreeterClient interface {
-	// Sends a greeting
+	// SayHello returns a personalized greeting for the given name.
 	SayHello(ctx context.Context, in *HelloRequest, opts ...grpc.CallOption) (*HelloReply, error)
-	// Creates a greeting
-	CreateHello(ctx context.Context, in *CreateHelloRequest, opts ...grpc.CallOption) (*HelloReply, error)
-	// Gets a greeting by id
-	GetHello(ctx context.Context, in *GetHelloRequest, opts ...grpc.CallOption) (*HelloReply, error)
+	// CreateGreeting persists a custom greeting resource.
+	CreateGreeting(ctx context.Context, in *CreateGreetingRequest, opts ...grpc.CallOption) (*Greeting, error)
+	// GetGreeting retrieves a persisted greeting by its unique name.
+	GetGreeting(ctx context.Context, in *GetGreetingRequest, opts ...grpc.CallOption) (*Greeting, error)
+	// ListGreetings lists persisted greetings with offset/limit pagination.
+	ListGreetings(ctx context.Context, in *ListGreetingsRequest, opts ...grpc.CallOption) (*ListGreetingsReply, error)
+	// UpdateGreeting updates the message of an existing greeting resource.
+	UpdateGreeting(ctx context.Context, in *UpdateGreetingRequest, opts ...grpc.CallOption) (*Greeting, error)
+	// DeleteGreeting removes a greeting resource by name.
+	DeleteGreeting(ctx context.Context, in *DeleteGreetingRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type greeterClient struct {
@@ -53,18 +63,45 @@ func (c *greeterClient) SayHello(ctx context.Context, in *HelloRequest, opts ...
 	return out, nil
 }
 
-func (c *greeterClient) CreateHello(ctx context.Context, in *CreateHelloRequest, opts ...grpc.CallOption) (*HelloReply, error) {
-	out := new(HelloReply)
-	err := c.cc.Invoke(ctx, Greeter_CreateHello_FullMethodName, in, out, opts...)
+func (c *greeterClient) CreateGreeting(ctx context.Context, in *CreateGreetingRequest, opts ...grpc.CallOption) (*Greeting, error) {
+	out := new(Greeting)
+	err := c.cc.Invoke(ctx, Greeter_CreateGreeting_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *greeterClient) GetHello(ctx context.Context, in *GetHelloRequest, opts ...grpc.CallOption) (*HelloReply, error) {
-	out := new(HelloReply)
-	err := c.cc.Invoke(ctx, Greeter_GetHello_FullMethodName, in, out, opts...)
+func (c *greeterClient) GetGreeting(ctx context.Context, in *GetGreetingRequest, opts ...grpc.CallOption) (*Greeting, error) {
+	out := new(Greeting)
+	err := c.cc.Invoke(ctx, Greeter_GetGreeting_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *greeterClient) ListGreetings(ctx context.Context, in *ListGreetingsRequest, opts ...grpc.CallOption) (*ListGreetingsReply, error) {
+	out := new(ListGreetingsReply)
+	err := c.cc.Invoke(ctx, Greeter_ListGreetings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *greeterClient) UpdateGreeting(ctx context.Context, in *UpdateGreetingRequest, opts ...grpc.CallOption) (*Greeting, error) {
+	out := new(Greeting)
+	err := c.cc.Invoke(ctx, Greeter_UpdateGreeting_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *greeterClient) DeleteGreeting(ctx context.Context, in *DeleteGreetingRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Greeter_DeleteGreeting_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -75,12 +112,18 @@ func (c *greeterClient) GetHello(ctx context.Context, in *GetHelloRequest, opts 
 // All implementations must embed UnimplementedGreeterServer
 // for forward compatibility
 type GreeterServer interface {
-	// Sends a greeting
+	// SayHello returns a personalized greeting for the given name.
 	SayHello(context.Context, *HelloRequest) (*HelloReply, error)
-	// Creates a greeting
-	CreateHello(context.Context, *CreateHelloRequest) (*HelloReply, error)
-	// Gets a greeting by id
-	GetHello(context.Context, *GetHelloRequest) (*HelloReply, error)
+	// CreateGreeting persists a custom greeting resource.
+	CreateGreeting(context.Context, *CreateGreetingRequest) (*Greeting, error)
+	// GetGreeting retrieves a persisted greeting by its unique name.
+	GetGreeting(context.Context, *GetGreetingRequest) (*Greeting, error)
+	// ListGreetings lists persisted greetings with offset/limit pagination.
+	ListGreetings(context.Context, *ListGreetingsRequest) (*ListGreetingsReply, error)
+	// UpdateGreeting updates the message of an existing greeting resource.
+	UpdateGreeting(context.Context, *UpdateGreetingRequest) (*Greeting, error)
+	// DeleteGreeting removes a greeting resource by name.
+	DeleteGreeting(context.Context, *DeleteGreetingRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedGreeterServer()
 }
 
@@ -91,11 +134,20 @@ type UnimplementedGreeterServer struct {
 func (UnimplementedGreeterServer) SayHello(context.Context, *HelloRequest) (*HelloReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SayHello not implemented")
 }
-func (UnimplementedGreeterServer) CreateHello(context.Context, *CreateHelloRequest) (*HelloReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method CreateHello not implemented")
+func (UnimplementedGreeterServer) CreateGreeting(context.Context, *CreateGreetingRequest) (*Greeting, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateGreeting not implemented")
 }
-func (UnimplementedGreeterServer) GetHello(context.Context, *GetHelloRequest) (*HelloReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetHello not implemented")
+func (UnimplementedGreeterServer) GetGreeting(context.Context, *GetGreetingRequest) (*Greeting, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetGreeting not implemented")
+}
+func (UnimplementedGreeterServer) ListGreetings(context.Context, *ListGreetingsRequest) (*ListGreetingsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListGreetings not implemented")
+}
+func (UnimplementedGreeterServer) UpdateGreeting(context.Context, *UpdateGreetingRequest) (*Greeting, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateGreeting not implemented")
+}
+func (UnimplementedGreeterServer) DeleteGreeting(context.Context, *DeleteGreetingRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteGreeting not implemented")
 }
 func (UnimplementedGreeterServer) mustEmbedUnimplementedGreeterServer() {}
 
@@ -128,38 +180,92 @@ func _Greeter_SayHello_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Greeter_CreateHello_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateHelloRequest)
+func _Greeter_CreateGreeting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateGreetingRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(GreeterServer).CreateHello(ctx, in)
+		return srv.(GreeterServer).CreateGreeting(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Greeter_CreateHello_FullMethodName,
+		FullMethod: Greeter_CreateGreeting_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(GreeterServer).CreateHello(ctx, req.(*CreateHelloRequest))
+		return srv.(GreeterServer).CreateGreeting(ctx, req.(*CreateGreetingRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Greeter_GetHello_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetHelloRequest)
+func _Greeter_GetGreeting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGreetingRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(GreeterServer).GetHello(ctx, in)
+		return srv.(GreeterServer).GetGreeting(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Greeter_GetHello_FullMethodName,
+		FullMethod: Greeter_GetGreeting_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(GreeterServer).GetHello(ctx, req.(*GetHelloRequest))
+		return srv.(GreeterServer).GetGreeting(ctx, req.(*GetGreetingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Greeter_ListGreetings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListGreetingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GreeterServer).ListGreetings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Greeter_ListGreetings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GreeterServer).ListGreetings(ctx, req.(*ListGreetingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Greeter_UpdateGreeting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateGreetingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GreeterServer).UpdateGreeting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Greeter_UpdateGreeting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GreeterServer).UpdateGreeting(ctx, req.(*UpdateGreetingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Greeter_DeleteGreeting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteGreetingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GreeterServer).DeleteGreeting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Greeter_DeleteGreeting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GreeterServer).DeleteGreeting(ctx, req.(*DeleteGreetingRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -176,12 +282,24 @@ var Greeter_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Greeter_SayHello_Handler,
 		},
 		{
-			MethodName: "CreateHello",
-			Handler:    _Greeter_CreateHello_Handler,
+			MethodName: "CreateGreeting",
+			Handler:    _Greeter_CreateGreeting_Handler,
 		},
 		{
-			MethodName: "GetHello",
-			Handler:    _Greeter_GetHello_Handler,
+			MethodName: "GetGreeting",
+			Handler:    _Greeter_GetGreeting_Handler,
+		},
+		{
+			MethodName: "ListGreetings",
+			Handler:    _Greeter_ListGreetings_Handler,
+		},
+		{
+			MethodName: "UpdateGreeting",
+			Handler:    _Greeter_UpdateGreeting_Handler,
+		},
+		{
+			MethodName: "DeleteGreeting",
+			Handler:    _Greeter_DeleteGreeting_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

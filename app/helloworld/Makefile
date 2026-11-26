@@ -1,10 +1,14 @@
-GOPATH:=$(shell go env GOPATH)
-VERSION=$(shell git describe --tags --always 2>/dev/null || echo "v1.0.0")
+GOPATH := $(shell go env GOPATH)
+export PATH := $(HOME)/go/bin:$(GOPATH)/bin:/opt/homebrew/bin:$(PATH)
+
+PROTOC_BIN := $(shell command -v protoc)
+PROTOC_INC := $(abspath $(dir $(PROTOC_BIN))/../include)
+VERSION := $(shell git describe --tags --always 2>/dev/null || echo "v1.0.0")
 
 .PHONY: config
 config:
 	protoc --proto_path=. \
-	       --proto_path=/opt/homebrew/include \
+	       --proto_path=$(PROTOC_INC) \
 	       --go_out=paths=source_relative:. \
 	       internal/conf/conf.proto
 
@@ -22,4 +26,4 @@ run:
 
 .PHONY: test
 test:
-	go test -v ./...
+	go test -race -v ./...

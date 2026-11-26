@@ -1,97 +1,69 @@
-# Atreus Kratos 微服务单仓多模块工程 (Multi-Module Monorepo)
+# Atreus Kratos Multi-Module Monorepo
 
-本项目是一个遵循标准 **Kratos-Layout** 与 Clean Architecture 架构规范的现代化 Go 微服务工作区。
-仓库完全独立自洽，**零外部私网依赖**。
-
----
-
-## 模块结构
-
-- **`atreus/`** (`github.com/atreus-go/atreus`)  
-  企业级基础框架库，基于 `go-kratos/kratos/v2` 封装：
-  - 应用生命周期管理（`atreus.App`，优雅停机、信号监听）
-  - 统一配置加载（`atreus/config`，支持 YAML/JSON，自动映射）
-  - 结构化日志（`atreus/log`，自动提取链路追踪 TraceID、SpanID）
-  - 常用中间件（`atreus/middleware`，含 recovery、logging、validate、auth）
-  - 传输层封装（`atreus/transport/http`、`atreus/transport/grpc`，内置 CORS 及超时控制）
-  - 存储客户端快速初始化（`atreus/pkg/database`、`atreus/pkg/redis`）
-
-- **`idl/`** (`github.com/atreus-go/idl`)  
-  统一契约管理模块：
-  - 包含 `third_party/` 基础 Proto 库（`google/api`、`validate`、`errors`）
-  - 定义 `helloworld/v1/helloworld.proto` 与 `error_reason.proto`
-  - 自动编译生成标准 Go 结构、gRPC Client/Server、Kratos HTTP 路由适配与校验代码
-
-- **`app/helloworld/`** (`github.com/atreus-go/app/helloworld`)  
-  遵循 `kratos-layout` 标准规范实现的示例微服务：
-  - `cmd/helloworld/`: 程序入口与 Google Wire 依赖注入装配
-  - `configs/`: YAML 运行时配置
-  - `internal/biz/`: 领域业务逻辑层（DO、Usecase、Repo 接口）
-  - `internal/data/`: 数据持久化层（PO、Repo 实现、DTO ↔ PO 映射转换）
-  - `internal/service/`: 契约传输适配层（DTO ↔ DO 转换，实现 HTTP/gRPC 路由）
-  - `internal/server/`: HTTP 与 gRPC 服务启动与中间件装配
+基于 **Go 1.24+** 与 **Kratos v2** 构建的现代化单仓多模块（Multi-Module Monorepo）微服务工程骨架。  
+仓库完全独立自洽，**零外部私网仓库依赖**，开箱即支持代码生成、编译期依赖注入、并发竞态测试、OpenAPI v3 规范导出及健康检查。
 
 ---
 
-## 快速上手与命令
+## 架构概览
 
-### 1. 运行测试
-在根目录下执行：
+| 模块目录 | Go Module 路径 | 核心职责 |
+| :--- | :--- | :--- |
+| [`atreus/`](./atreus) | `github.com/atreus-go/atreus` | **企业级基础框架**：封装 `kratos/v2` 应用生命周期、多源配置（YAML + `ATREUS_` 环境变量覆盖）、Console/NDJSON 双模结构化日志（自动注入 OpenTelemetry `trace.id`/`span.id`）、标准中间件链（`recovery` 含协程堆栈捕获、`tracing`、`metadata`、`logging`、`validate`、`auth`）、HTTP（内置 `/healthz` 与 CORS）与 gRPC（内置 `grpc.health.v1` 与 Reflection）传输层封装，以及带慢查询审计的 GORM / Redis 客户端构建器。 |
+| [`idl/`](./idl) | `github.com/atreus-go/idl` | **统一 IDL 契约仓库**：集中管理 Protobuf 定义与 `third_party` 标准依赖，一键生成 Go 消息体、gRPC Stub、Kratos HTTP 路由、PGV 参数校验、类型化业务错误（`protoc-gen-go-errors`）以及 [`openapi.yaml`](./idl/openapi.yaml)。 |
+| [`app/helloworld/`](./app/helloworld) | `github.com/atreus-go/app/helloworld` | **标准示范微服务**：严格遵循 [`AGENTS.md`](./AGENTS.md) 中的 `kratos-layout` DDD 干净架构分层（`DTO -> service -> DO -> biz -> DO -> data -> PO`）与 Google Wire 依赖注入。 |
+
+---
+
+## 快速开始
+
+### 1. 一键全量生成、静态检查、编译与竞态测试
 ```bash
-make test
+make all
 ```
-或者：
+
+常用独立命令：
 ```bash
-go test ./app/helloworld/... ./atreus/... ./idl/...
+make api     # 重新编译 idl/ 下的 Protobuf 与 OpenAPI v3 文档
+make config  # 重新编译微服务内部 conf.proto
+make wire    # 重新生成 Google Wire 依赖注入代码
+make test    # 运行全工作区单元测试 (启用 -race 竞态检测)
+make build   # 编译二进制到 app/helloworld/bin/helloworld
+make run     # 本地启动 helloworld 服务 (HTTP :8000, gRPC :9000)
 ```
 
-### 2. 构建微服务二进制
+### 2. 接口调用验证
+
+启动服务（`make run`）后，可通过 `curl` 验证内置探针、经典问候接口与完整 RESTful Greeting 资源 CRUD：
+
 ```bash
-make build
-```
-编译产物将输出在 `app/helloworld/bin/helloworld`。
+# 1. 健康检查探针 (Atreus HTTP Server 默认内置)
+curl -s http://127.0.0.1:8000/healthz
+# {"status":"SERVING"}
 
-### 3. 运行微服务
-```bash
-make run
-```
-默认监听：
-- **HTTP**: `http://localhost:8000`
-- **gRPC**: `localhost:9000`
+# 2. 经典问候接口 (未定制时由 biz 层领域规则生成默认问候)
+curl -s http://127.0.0.1:8000/helloworld/Antigravity
 
-### 4. 验证接口调用
-服务启动后，可以通过 curl 验证 HTTP GET 与 POST 接口：
-```bash
-# 测试 GET 请求
-curl http://localhost:8000/helloworld/Kratos
-
-# 响应
-# {"message":"Hello, Kratos! Welcome to Kratos Atreus microservice.","timestamp":1732615000}
-
-# 测试 POST 创建请求
-curl -X POST http://localhost:8000/helloworld \
+# 3. 创建自定义问候资源 (POST /v1/greetings)
+curl -s -X POST http://127.0.0.1:8000/v1/greetings \
   -H "Content-Type: application/json" \
-  -d '{"name": "Developer", "content": "Welcome to Atreus Framework"}'
+  -d '{"name":"Gopher","content":"Hello from refactored Atreus!"}'
+
+# 4. 查询单个资源与分页列表
+curl -s http://127.0.0.1:8000/v1/greetings/Gopher
+curl -s "http://127.0.0.1:8000/v1/greetings?page_size=10&page_offset=0"
+
+# 5. 更新与删除资源
+curl -s -X PATCH http://127.0.0.1:8000/v1/greetings/Gopher \
+  -H "Content-Type: application/json" \
+  -d '{"content":"Updated greeting message!"}'
+curl -s -X DELETE http://127.0.0.1:8000/v1/greetings/Gopher
 ```
 
 ---
 
-## 依赖关系设计理念
+## 演进与拆分说明
 
-```
-+-----------------------------------------------------------+
-|                      app/helloworld                       |
-|  (cmd -> internal/server -> internal/service -> biz <- data)
-+-----------------------------+-----------------------------+
-                              |
-              +---------------+---------------+
-              |                               |
-              v                               v
-    +-------------------+           +-------------------+
-    |      atreus       |           |        idl        |
-    | (Foundation Lib)  |           | (Protobuf Hub)    |
-    +-------------------+           +-------------------+
-```
-
-1. **Go 1.18+ 工作区 (`go.work`)**：本地直接引用模块，IDE 原生支持跨模块跳转与断点调试，无需配置外部私有源。
-2. **零耦合与易拆分**：每个模块具备完整的独立 `go.mod`。若未来需拆分为独立 Git 仓库，可直接无缝迁移。
+本工程通过根目录 [`go.work`](./go.work) 将三个独立 Go Module 串联开发。未来如需演进为独立多仓库（Multi-repo）：
+1. 将 `atreus/` 与 `idl/` 分别推送至独立 Git 仓库并打语义化版本 Tag（如 `v1.0.0`）；
+2. 移除 `app/helloworld/go.mod` 底部的本地 `replace` 指令并更新版本号即可，**业务代码与 import 路径无需改动一行**。

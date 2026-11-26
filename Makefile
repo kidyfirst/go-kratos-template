@@ -1,61 +1,81 @@
-GOPATH:=$(shell go env GOPATH)
-VERSION=$(shell git describe --tags --always 2>/dev/null || echo "v1.0.0")
+# Prevent stale shell GOROOT overrides (e.g. goenv vs Homebrew Go) from causing compiler version mismatches.
+unexport GOROOT
+GOPATH := $(shell go env GOPATH)
+export PATH := $(HOME)/go/bin:$(GOPATH)/bin:/opt/homebrew/bin:$(PATH)
+
+VERSION := $(shell git describe --tags --always 2>/dev/null || echo "v1.0.0")
 
 .PHONY: init
-# init dev tools
+# Install code generation CLI plugins
 init:
 	go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
 	go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
 	go install github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v2@latest
 	go install github.com/go-kratos/kratos/cmd/protoc-gen-go-errors/v2@latest
 	go install github.com/envoyproxy/protoc-gen-validate@latest
+	go install github.com/google/gnostic/cmd/protoc-gen-openapi@latest
 	go install github.com/google/wire/cmd/wire@latest
 
 .PHONY: api
-# generate protobuf contracts in idl module
+# Compile IDL protobuf contracts & OpenAPI v3 specification
 api:
-	cd idl && $(MAKE) api
+	$(MAKE) -C idl api
 
 .PHONY: config
-# generate config proto for microservices
+# Compile internal bootstrap configuration protobufs
 config:
-	cd app/helloworld && $(MAKE) config
+	$(MAKE) -C app/helloworld config
 
 .PHONY: wire
-# generate wire code
+# Generate compile-time dependency injection graph via Google Wire
 wire:
-	cd app/helloworld && $(MAKE) wire
+	$(MAKE) -C app/helloworld wire
+
+.PHONY: tidy
+# Synchronize go.mod / go.sum across all workspace modules
+tidy:
+	cd idl && go mod tidy
+	cd atreus && go mod tidy
+	cd app/helloworld && go mod tidy
 
 .PHONY: build
-# build all services
+# Build all microservice binaries
 build:
-	cd app/helloworld && $(MAKE) build
+	$(MAKE) -C app/helloworld build
 
 .PHONY: test
-# run all tests across modules
+# Run unit tests with race detector across all modules in workspace
 test:
-	go test ./app/helloworld/... ./atreus/... ./idl/...
+	go test -race ./atreus/... ./idl/... ./app/helloworld/...
+
+.PHONY: vet
+# Run static analysis across all modules
+vet:
+	go vet ./atreus/... ./idl/... ./app/helloworld/...
 
 .PHONY: run
-# run helloworld service
+# Start the helloworld microservice locally
 run:
 	cd app/helloworld && go run ./cmd/helloworld -conf ./configs/config.yaml
 
 .PHONY: all
-all:
-	$(MAKE) api
-	$(MAKE) config
-	$(MAKE) wire
-	$(MAKE) build
-	$(MAKE) test
+# Regenerate contracts, configs, DI graph, build binaries, and run all checks
+all: api config wire vet build test
 
+.PHONY: help
 help:
-	@echo "Available commands:"
-	@echo "  make init    - Install required code-gen tools"
-	@echo "  make api     - Compile proto IDL files"
-	@echo "  make config  - Compile internal config proto"
-	@echo "  make wire    - Run Wire dependency injection"
-	@echo "  make build   - Build helloworld microservice"
-	@echo "  make test    - Run workspace unit tests"
-	@echo "  make run     - Run helloworld service"
-	@echo "  make all     - Generate and build everything"
+	@echo "Usage: make [target]"
+	@echo ""
+	@echo "Targets:"
+	@echo "  init    Install protoc & wire code generation plugins"
+	@echo "  api     Compile IDL protobufs & OpenAPI v3 spec"
+	@echo "  config  Compile internal service config protobufs"
+	@echo "  wire    Regenerate Google Wire dependency injection code"
+	@echo "  tidy    Run go mod tidy across idl, atreus, and app/*"
+	@echo "  vet     Run go vet across all workspace modules"
+	@echo "  test    Run unit tests (-race) across all workspace modules"
+	@echo "  build   Build microservice binaries into app/*/bin/"
+	@echo "  run     Run helloworld service locally (HTTP :8000, gRPC :9000)"
+	@echo "  all     Execute api -> config -> wire -> vet -> build -> test"
+
+.DEFAULT_GOAL := help

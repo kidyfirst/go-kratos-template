@@ -35,6 +35,185 @@ var (
 	_ = sort.Sort
 )
 
+// Validate checks the field values on Greeting with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *Greeting) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on Greeting with the rules defined in
+// the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in GreetingMultiError, or nil
+// if none found.
+func (m *Greeting) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *Greeting) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if l := utf8.RuneCountInString(m.GetName()); l < 1 || l > 64 {
+		err := GreetingValidationError{
+			field:  "Name",
+			reason: "value length must be between 1 and 64 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetContent()); l < 1 || l > 500 {
+		err := GreetingValidationError{
+			field:  "Content",
+			reason: "value length must be between 1 and 500 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if all {
+		switch v := interface{}(m.GetCreatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GreetingValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GreetingValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCreatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GreetingValidationError{
+				field:  "CreatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetUpdatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GreetingValidationError{
+					field:  "UpdatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GreetingValidationError{
+					field:  "UpdatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetUpdatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GreetingValidationError{
+				field:  "UpdatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GreetingMultiError(errors)
+	}
+
+	return nil
+}
+
+// GreetingMultiError is an error wrapping multiple validation errors returned
+// by Greeting.ValidateAll() if the designated constraints aren't met.
+type GreetingMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GreetingMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GreetingMultiError) AllErrors() []error { return m }
+
+// GreetingValidationError is the validation error returned by
+// Greeting.Validate if the designated constraints aren't met.
+type GreetingValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GreetingValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GreetingValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GreetingValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GreetingValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GreetingValidationError) ErrorName() string { return "GreetingValidationError" }
+
+// Error satisfies the builtin error interface
+func (e GreetingValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGreeting.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GreetingValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GreetingValidationError{}
+
 // Validate checks the field values on HelloRequest with the rules defined in
 // the proto definition for this message. If any rules are violated, the first
 // error encountered is returned, or nil if there are no violations.
@@ -57,10 +236,10 @@ func (m *HelloRequest) validate(all bool) error {
 
 	var errors []error
 
-	if l := utf8.RuneCountInString(m.GetName()); l < 1 || l > 50 {
+	if l := utf8.RuneCountInString(m.GetName()); l < 1 || l > 64 {
 		err := HelloRequestValidationError{
 			field:  "Name",
-			reason: "value length must be between 1 and 50 runes, inclusive",
+			reason: "value length must be between 1 and 64 runes, inclusive",
 		}
 		if !all {
 			return err
@@ -169,7 +348,34 @@ func (m *HelloReply) validate(all bool) error {
 
 	// no validation rules for Message
 
-	// no validation rules for Timestamp
+	if all {
+		switch v := interface{}(m.GetRepliedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HelloReplyValidationError{
+					field:  "RepliedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HelloReplyValidationError{
+					field:  "RepliedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetRepliedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HelloReplyValidationError{
+				field:  "RepliedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
 
 	if len(errors) > 0 {
 		return HelloReplyMultiError(errors)
@@ -248,32 +454,32 @@ var _ interface {
 	ErrorName() string
 } = HelloReplyValidationError{}
 
-// Validate checks the field values on CreateHelloRequest with the rules
+// Validate checks the field values on CreateGreetingRequest with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, the first error encountered is returned, or nil if there are no violations.
-func (m *CreateHelloRequest) Validate() error {
+func (m *CreateGreetingRequest) Validate() error {
 	return m.validate(false)
 }
 
-// ValidateAll checks the field values on CreateHelloRequest with the rules
+// ValidateAll checks the field values on CreateGreetingRequest with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, the result is a list of violation errors wrapped in
-// CreateHelloRequestMultiError, or nil if none found.
-func (m *CreateHelloRequest) ValidateAll() error {
+// CreateGreetingRequestMultiError, or nil if none found.
+func (m *CreateGreetingRequest) ValidateAll() error {
 	return m.validate(true)
 }
 
-func (m *CreateHelloRequest) validate(all bool) error {
+func (m *CreateGreetingRequest) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
 
 	var errors []error
 
-	if l := utf8.RuneCountInString(m.GetName()); l < 1 || l > 50 {
-		err := CreateHelloRequestValidationError{
-			field:  "Name",
-			reason: "value length must be between 1 and 50 runes, inclusive",
+	if m.GetGreeting() == nil {
+		err := CreateGreetingRequestValidationError{
+			field:  "Greeting",
+			reason: "value is required",
 		}
 		if !all {
 			return err
@@ -281,22 +487,49 @@ func (m *CreateHelloRequest) validate(all bool) error {
 		errors = append(errors, err)
 	}
 
-	// no validation rules for Content
+	if all {
+		switch v := interface{}(m.GetGreeting()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, CreateGreetingRequestValidationError{
+					field:  "Greeting",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, CreateGreetingRequestValidationError{
+					field:  "Greeting",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetGreeting()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateGreetingRequestValidationError{
+				field:  "Greeting",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
 
 	if len(errors) > 0 {
-		return CreateHelloRequestMultiError(errors)
+		return CreateGreetingRequestMultiError(errors)
 	}
 
 	return nil
 }
 
-// CreateHelloRequestMultiError is an error wrapping multiple validation errors
-// returned by CreateHelloRequest.ValidateAll() if the designated constraints
-// aren't met.
-type CreateHelloRequestMultiError []error
+// CreateGreetingRequestMultiError is an error wrapping multiple validation
+// errors returned by CreateGreetingRequest.ValidateAll() if the designated
+// constraints aren't met.
+type CreateGreetingRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
-func (m CreateHelloRequestMultiError) Error() string {
+func (m CreateGreetingRequestMultiError) Error() string {
 	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
@@ -305,11 +538,11 @@ func (m CreateHelloRequestMultiError) Error() string {
 }
 
 // AllErrors returns a list of validation violation errors.
-func (m CreateHelloRequestMultiError) AllErrors() []error { return m }
+func (m CreateGreetingRequestMultiError) AllErrors() []error { return m }
 
-// CreateHelloRequestValidationError is the validation error returned by
-// CreateHelloRequest.Validate if the designated constraints aren't met.
-type CreateHelloRequestValidationError struct {
+// CreateGreetingRequestValidationError is the validation error returned by
+// CreateGreetingRequest.Validate if the designated constraints aren't met.
+type CreateGreetingRequestValidationError struct {
 	field  string
 	reason string
 	cause  error
@@ -317,24 +550,24 @@ type CreateHelloRequestValidationError struct {
 }
 
 // Field function returns field value.
-func (e CreateHelloRequestValidationError) Field() string { return e.field }
+func (e CreateGreetingRequestValidationError) Field() string { return e.field }
 
 // Reason function returns reason value.
-func (e CreateHelloRequestValidationError) Reason() string { return e.reason }
+func (e CreateGreetingRequestValidationError) Reason() string { return e.reason }
 
 // Cause function returns cause value.
-func (e CreateHelloRequestValidationError) Cause() error { return e.cause }
+func (e CreateGreetingRequestValidationError) Cause() error { return e.cause }
 
 // Key function returns key value.
-func (e CreateHelloRequestValidationError) Key() bool { return e.key }
+func (e CreateGreetingRequestValidationError) Key() bool { return e.key }
 
 // ErrorName returns error name.
-func (e CreateHelloRequestValidationError) ErrorName() string {
-	return "CreateHelloRequestValidationError"
+func (e CreateGreetingRequestValidationError) ErrorName() string {
+	return "CreateGreetingRequestValidationError"
 }
 
 // Error satisfies the builtin error interface
-func (e CreateHelloRequestValidationError) Error() string {
+func (e CreateGreetingRequestValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
@@ -346,14 +579,14 @@ func (e CreateHelloRequestValidationError) Error() string {
 	}
 
 	return fmt.Sprintf(
-		"invalid %sCreateHelloRequest.%s: %s%s",
+		"invalid %sCreateGreetingRequest.%s: %s%s",
 		key,
 		e.field,
 		e.reason,
 		cause)
 }
 
-var _ error = CreateHelloRequestValidationError{}
+var _ error = CreateGreetingRequestValidationError{}
 
 var _ interface {
 	Field() string
@@ -361,46 +594,55 @@ var _ interface {
 	Key() bool
 	Cause() error
 	ErrorName() string
-} = CreateHelloRequestValidationError{}
+} = CreateGreetingRequestValidationError{}
 
-// Validate checks the field values on GetHelloRequest with the rules defined
-// in the proto definition for this message. If any rules are violated, the
-// first error encountered is returned, or nil if there are no violations.
-func (m *GetHelloRequest) Validate() error {
+// Validate checks the field values on GetGreetingRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetGreetingRequest) Validate() error {
 	return m.validate(false)
 }
 
-// ValidateAll checks the field values on GetHelloRequest with the rules
+// ValidateAll checks the field values on GetGreetingRequest with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, the result is a list of violation errors wrapped in
-// GetHelloRequestMultiError, or nil if none found.
-func (m *GetHelloRequest) ValidateAll() error {
+// GetGreetingRequestMultiError, or nil if none found.
+func (m *GetGreetingRequest) ValidateAll() error {
 	return m.validate(true)
 }
 
-func (m *GetHelloRequest) validate(all bool) error {
+func (m *GetGreetingRequest) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
 
 	var errors []error
 
-	// no validation rules for Id
+	if l := utf8.RuneCountInString(m.GetName()); l < 1 || l > 64 {
+		err := GetGreetingRequestValidationError{
+			field:  "Name",
+			reason: "value length must be between 1 and 64 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
 
 	if len(errors) > 0 {
-		return GetHelloRequestMultiError(errors)
+		return GetGreetingRequestMultiError(errors)
 	}
 
 	return nil
 }
 
-// GetHelloRequestMultiError is an error wrapping multiple validation errors
-// returned by GetHelloRequest.ValidateAll() if the designated constraints
+// GetGreetingRequestMultiError is an error wrapping multiple validation errors
+// returned by GetGreetingRequest.ValidateAll() if the designated constraints
 // aren't met.
-type GetHelloRequestMultiError []error
+type GetGreetingRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
-func (m GetHelloRequestMultiError) Error() string {
+func (m GetGreetingRequestMultiError) Error() string {
 	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
@@ -409,11 +651,11 @@ func (m GetHelloRequestMultiError) Error() string {
 }
 
 // AllErrors returns a list of validation violation errors.
-func (m GetHelloRequestMultiError) AllErrors() []error { return m }
+func (m GetGreetingRequestMultiError) AllErrors() []error { return m }
 
-// GetHelloRequestValidationError is the validation error returned by
-// GetHelloRequest.Validate if the designated constraints aren't met.
-type GetHelloRequestValidationError struct {
+// GetGreetingRequestValidationError is the validation error returned by
+// GetGreetingRequest.Validate if the designated constraints aren't met.
+type GetGreetingRequestValidationError struct {
 	field  string
 	reason string
 	cause  error
@@ -421,22 +663,24 @@ type GetHelloRequestValidationError struct {
 }
 
 // Field function returns field value.
-func (e GetHelloRequestValidationError) Field() string { return e.field }
+func (e GetGreetingRequestValidationError) Field() string { return e.field }
 
 // Reason function returns reason value.
-func (e GetHelloRequestValidationError) Reason() string { return e.reason }
+func (e GetGreetingRequestValidationError) Reason() string { return e.reason }
 
 // Cause function returns cause value.
-func (e GetHelloRequestValidationError) Cause() error { return e.cause }
+func (e GetGreetingRequestValidationError) Cause() error { return e.cause }
 
 // Key function returns key value.
-func (e GetHelloRequestValidationError) Key() bool { return e.key }
+func (e GetGreetingRequestValidationError) Key() bool { return e.key }
 
 // ErrorName returns error name.
-func (e GetHelloRequestValidationError) ErrorName() string { return "GetHelloRequestValidationError" }
+func (e GetGreetingRequestValidationError) ErrorName() string {
+	return "GetGreetingRequestValidationError"
+}
 
 // Error satisfies the builtin error interface
-func (e GetHelloRequestValidationError) Error() string {
+func (e GetGreetingRequestValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
@@ -448,14 +692,14 @@ func (e GetHelloRequestValidationError) Error() string {
 	}
 
 	return fmt.Sprintf(
-		"invalid %sGetHelloRequest.%s: %s%s",
+		"invalid %sGetGreetingRequest.%s: %s%s",
 		key,
 		e.field,
 		e.reason,
 		cause)
 }
 
-var _ error = GetHelloRequestValidationError{}
+var _ error = GetGreetingRequestValidationError{}
 
 var _ interface {
 	Field() string
@@ -463,4 +707,521 @@ var _ interface {
 	Key() bool
 	Cause() error
 	ErrorName() string
-} = GetHelloRequestValidationError{}
+} = GetGreetingRequestValidationError{}
+
+// Validate checks the field values on ListGreetingsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListGreetingsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListGreetingsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListGreetingsRequestMultiError, or nil if none found.
+func (m *ListGreetingsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListGreetingsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if val := m.GetPageSize(); val < 0 || val > 100 {
+		err := ListGreetingsRequestValidationError{
+			field:  "PageSize",
+			reason: "value must be inside range [0, 100]",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if m.GetPageOffset() < 0 {
+		err := ListGreetingsRequestValidationError{
+			field:  "PageOffset",
+			reason: "value must be greater than or equal to 0",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return ListGreetingsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListGreetingsRequestMultiError is an error wrapping multiple validation
+// errors returned by ListGreetingsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ListGreetingsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListGreetingsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListGreetingsRequestMultiError) AllErrors() []error { return m }
+
+// ListGreetingsRequestValidationError is the validation error returned by
+// ListGreetingsRequest.Validate if the designated constraints aren't met.
+type ListGreetingsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListGreetingsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListGreetingsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListGreetingsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListGreetingsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListGreetingsRequestValidationError) ErrorName() string {
+	return "ListGreetingsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListGreetingsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListGreetingsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListGreetingsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListGreetingsRequestValidationError{}
+
+// Validate checks the field values on ListGreetingsReply with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListGreetingsReply) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListGreetingsReply with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListGreetingsReplyMultiError, or nil if none found.
+func (m *ListGreetingsReply) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListGreetingsReply) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetGreetings() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListGreetingsReplyValidationError{
+						field:  fmt.Sprintf("Greetings[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListGreetingsReplyValidationError{
+						field:  fmt.Sprintf("Greetings[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListGreetingsReplyValidationError{
+					field:  fmt.Sprintf("Greetings[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for Total
+
+	if len(errors) > 0 {
+		return ListGreetingsReplyMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListGreetingsReplyMultiError is an error wrapping multiple validation errors
+// returned by ListGreetingsReply.ValidateAll() if the designated constraints
+// aren't met.
+type ListGreetingsReplyMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListGreetingsReplyMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListGreetingsReplyMultiError) AllErrors() []error { return m }
+
+// ListGreetingsReplyValidationError is the validation error returned by
+// ListGreetingsReply.Validate if the designated constraints aren't met.
+type ListGreetingsReplyValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListGreetingsReplyValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListGreetingsReplyValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListGreetingsReplyValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListGreetingsReplyValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListGreetingsReplyValidationError) ErrorName() string {
+	return "ListGreetingsReplyValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListGreetingsReplyValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListGreetingsReply.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListGreetingsReplyValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListGreetingsReplyValidationError{}
+
+// Validate checks the field values on UpdateGreetingRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *UpdateGreetingRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UpdateGreetingRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// UpdateGreetingRequestMultiError, or nil if none found.
+func (m *UpdateGreetingRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UpdateGreetingRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if m.GetGreeting() == nil {
+		err := UpdateGreetingRequestValidationError{
+			field:  "Greeting",
+			reason: "value is required",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if all {
+		switch v := interface{}(m.GetGreeting()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, UpdateGreetingRequestValidationError{
+					field:  "Greeting",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, UpdateGreetingRequestValidationError{
+					field:  "Greeting",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetGreeting()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateGreetingRequestValidationError{
+				field:  "Greeting",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return UpdateGreetingRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// UpdateGreetingRequestMultiError is an error wrapping multiple validation
+// errors returned by UpdateGreetingRequest.ValidateAll() if the designated
+// constraints aren't met.
+type UpdateGreetingRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UpdateGreetingRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UpdateGreetingRequestMultiError) AllErrors() []error { return m }
+
+// UpdateGreetingRequestValidationError is the validation error returned by
+// UpdateGreetingRequest.Validate if the designated constraints aren't met.
+type UpdateGreetingRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateGreetingRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateGreetingRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateGreetingRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateGreetingRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateGreetingRequestValidationError) ErrorName() string {
+	return "UpdateGreetingRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateGreetingRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateGreetingRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateGreetingRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateGreetingRequestValidationError{}
+
+// Validate checks the field values on DeleteGreetingRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DeleteGreetingRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteGreetingRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DeleteGreetingRequestMultiError, or nil if none found.
+func (m *DeleteGreetingRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteGreetingRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if l := utf8.RuneCountInString(m.GetName()); l < 1 || l > 64 {
+		err := DeleteGreetingRequestValidationError{
+			field:  "Name",
+			reason: "value length must be between 1 and 64 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return DeleteGreetingRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteGreetingRequestMultiError is an error wrapping multiple validation
+// errors returned by DeleteGreetingRequest.ValidateAll() if the designated
+// constraints aren't met.
+type DeleteGreetingRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteGreetingRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteGreetingRequestMultiError) AllErrors() []error { return m }
+
+// DeleteGreetingRequestValidationError is the validation error returned by
+// DeleteGreetingRequest.Validate if the designated constraints aren't met.
+type DeleteGreetingRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteGreetingRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteGreetingRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteGreetingRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteGreetingRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteGreetingRequestValidationError) ErrorName() string {
+	return "DeleteGreetingRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteGreetingRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteGreetingRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteGreetingRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteGreetingRequestValidationError{}

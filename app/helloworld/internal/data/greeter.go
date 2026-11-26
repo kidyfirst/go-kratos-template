@@ -1,35 +1,43 @@
 package data
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"time"
 
 	"github.com/atreus-go/app/helloworld/internal/biz"
-	"github.com/go-kratos/kratos/v2/log"
+	"github.com/atreus-go/atreus/log"
 )
 
-// greeterPO is Persistent Object (PO) owned by data layer.
-type greeterPO struct {
+// greetingPO is the Persistent Object (PO) owned exclusively by the data layer.
+type greetingPO struct {
 	Name      string
 	Content   string
-	Timestamp int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
-// newGreeter converts DO -> PO
-func newGreeter(do *biz.Greeter) *greeterPO {
-	return &greeterPO{
+// newGreeting returns a defensive PO copy converted from a biz.Greeting DO.
+func newGreeting(do *biz.Greeting, createdAt, updatedAt time.Time) *greetingPO {
+	return &greetingPO{
 		Name:      do.Name,
 		Content:   do.Content,
-		Timestamp: do.Timestamp,
+		CreatedAt: createdAt,
+		UpdatedAt: updatedAt,
 	}
 }
 
-// toBiz converts PO -> DO
-func toBiz(po *greeterPO) *biz.Greeter {
-	return &biz.Greeter{
+// toBiz converts a persisted greetingPO into an isolated biz.Greeting DO.
+func toBiz(po *greetingPO) *biz.Greeting {
+	if po == nil {
+		return nil
+	}
+	return &biz.Greeting{
 		Name:      po.Name,
 		Content:   po.Content,
-		Timestamp: po.Timestamp,
+		CreatedAt: po.CreatedAt,
+		UpdatedAt: po.UpdatedAt,
 	}
 }
 
@@ -38,32 +46,95 @@ type greeterRepo struct {
 	log  *log.Helper
 }
 
-// NewGreeterRepo returns biz.GreeterRepo interface implementation.
+// NewGreeterRepo constructs a GreeterRepo returning the biz.GreeterRepo interface.
 func NewGreeterRepo(data *Data, logger log.Logger) biz.GreeterRepo {
 	return &greeterRepo{
 		data: data,
-		log:  log.NewHelper(log.With(logger, "module", "data/greeter")),
+		log:  log.NewHelper(log.With(logger, "module", "helloworld/data/greeter")),
 	}
 }
 
-func (r *greeterRepo) Save(ctx context.Context, g *biz.Greeter) (*biz.Greeter, error) {
-	po := newGreeter(g)
+func (r *greeterRepo) Create(_ context.Context, g *biz.Greeting) (*biz.Greeting, error) {
+	now := time.Now().UTC()
+
 	r.data.mu.Lock()
+	defer r.data.mu.Unlock()
+
+	if _, exists := r.data.store[g.Name]; exists {
+		return nil, biz.ErrGreetingAlreadyExists
+	}
+	po := newGreeting(g, now, now)
 	r.data.store[po.Name] = po
-	r.data.mu.Unlock()
 	return toBiz(po), nil
 }
 
-func (r *greeterRepo) FindByName(ctx context.Context, name string) (*biz.Greeter, error) {
+func (r *greeterRepo) Update(_ context.Context, g *biz.Greeting) (*biz.Greeting, error) {
+	now := time.Now().UTC()
+
+	r.data.mu.Lock()
+	defer r.data.mu.Unlock()
+
+	existing, exists := r.data.store[g.Name]
+	if !exists {
+		return nil, biz.ErrGreetingNotFound
+	}
+	po := newGreeting(g, existing.CreatedAt, now)
+	r.data.store[po.Name] = po
+	return toBiz(po), nil
+}
+
+func (r *greeterRepo) Delete(_ context.Context, name string) error {
+	r.data.mu.Lock()
+	defer r.data.mu.Unlock()
+
+	if _, exists := r.data.store[name]; !exists {
+		return biz.ErrGreetingNotFound
+	}
+	delete(r.data.store, name)
+	return nil
+}
+
+func (r *greeterRepo) FindByName(_ context.Context, name string) (*biz.Greeting, error) {
 	r.data.mu.RLock()
 	po, ok := r.data.store[name]
 	r.data.mu.RUnlock()
 	if !ok {
-		return &biz.Greeter{
-			Name:      name,
-			Content:   "Hello, " + name + "! Welcome to Kratos Atreus microservice.",
-			Timestamp: time.Now().Unix(),
-		}, nil
+		return nil, biz.ErrGreetingNotFound
 	}
 	return toBiz(po), nil
+}
+
+func (r *greeterRepo) List(_ context.Context, opts ...biz.ListOption) ([]*biz.Greeting, int, error) {
+	options, err := biz.ResolveListOptions(opts...)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	r.data.mu.RLock()
+	snapshot := make([]*greetingPO, 0, len(r.data.store))
+	for _, po := range r.data.store {
+		snapshot = append(snapshot, po)
+	}
+	r.data.mu.RUnlock()
+
+	// Total ordering guarantees deterministic pagination across calls.
+	slices.SortFunc(snapshot, func(a, b *greetingPO) int {
+		if c := a.CreatedAt.Compare(b.CreatedAt); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Name, b.Name)
+	})
+
+	total := len(snapshot)
+	if options.Offset >= total {
+		return []*biz.Greeting{}, total, nil
+	}
+	end := min(options.Offset+options.Limit, total)
+	page := snapshot[options.Offset:end]
+
+	items := make([]*biz.Greeting, 0, len(page))
+	for _, po := range page {
+		items = append(items, toBiz(po))
+	}
+	return items, total, nil
 }
