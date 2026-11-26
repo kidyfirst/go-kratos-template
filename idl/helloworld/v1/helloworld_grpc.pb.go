@@ -40,7 +40,7 @@ type GreeterClient interface {
 	GetGreeting(ctx context.Context, in *GetGreetingRequest, opts ...grpc.CallOption) (*Greeting, error)
 	// ListGreetings lists persisted greetings with offset/limit pagination.
 	ListGreetings(ctx context.Context, in *ListGreetingsRequest, opts ...grpc.CallOption) (*ListGreetingsReply, error)
-	// UpdateGreeting updates the message of an existing greeting resource.
+	// UpdateGreeting updates mutable fields of an existing greeting resource (supports FieldMask).
 	UpdateGreeting(ctx context.Context, in *UpdateGreetingRequest, opts ...grpc.CallOption) (*Greeting, error)
 	// DeleteGreeting removes a greeting resource by name.
 	DeleteGreeting(ctx context.Context, in *DeleteGreetingRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
@@ -120,7 +120,7 @@ type GreeterServer interface {
 	GetGreeting(context.Context, *GetGreetingRequest) (*Greeting, error)
 	// ListGreetings lists persisted greetings with offset/limit pagination.
 	ListGreetings(context.Context, *ListGreetingsRequest) (*ListGreetingsReply, error)
-	// UpdateGreeting updates the message of an existing greeting resource.
+	// UpdateGreeting updates mutable fields of an existing greeting resource (supports FieldMask).
 	UpdateGreeting(context.Context, *UpdateGreetingRequest) (*Greeting, error)
 	// DeleteGreeting removes a greeting resource by name.
 	DeleteGreeting(context.Context, *DeleteGreetingRequest) (*emptypb.Empty, error)

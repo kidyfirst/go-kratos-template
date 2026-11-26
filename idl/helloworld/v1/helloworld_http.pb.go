@@ -38,7 +38,7 @@ type GreeterHTTPServer interface {
 	ListGreetings(context.Context, *ListGreetingsRequest) (*ListGreetingsReply, error)
 	// SayHello SayHello returns a personalized greeting for the given name.
 	SayHello(context.Context, *HelloRequest) (*HelloReply, error)
-	// UpdateGreeting UpdateGreeting updates the message of an existing greeting resource.
+	// UpdateGreeting UpdateGreeting updates mutable fields of an existing greeting resource (supports FieldMask).
 	UpdateGreeting(context.Context, *UpdateGreetingRequest) (*Greeting, error)
 }
 
@@ -218,7 +218,7 @@ type GreeterHTTPClient interface {
 	ListGreetings(ctx context.Context, req *ListGreetingsRequest, opts ...http.CallOption) (rsp *ListGreetingsReply, err error)
 	// SayHello SayHello returns a personalized greeting for the given name.
 	SayHello(ctx context.Context, req *HelloRequest, opts ...http.CallOption) (rsp *HelloReply, err error)
-	// UpdateGreeting UpdateGreeting updates the message of an existing greeting resource.
+	// UpdateGreeting UpdateGreeting updates mutable fields of an existing greeting resource (supports FieldMask).
 	UpdateGreeting(ctx context.Context, req *UpdateGreetingRequest, opts ...http.CallOption) (rsp *Greeting, err error)
 }
 
@@ -300,7 +300,7 @@ func (c *GreeterHTTPClientImpl) SayHello(ctx context.Context, in *HelloRequest, 
 	return &out, nil
 }
 
-// UpdateGreeting UpdateGreeting updates the message of an existing greeting resource.
+// UpdateGreeting UpdateGreeting updates mutable fields of an existing greeting resource (supports FieldMask).
 func (c *GreeterHTTPClientImpl) UpdateGreeting(ctx context.Context, in *UpdateGreetingRequest, opts ...http.CallOption) (*Greeting, error) {
 	var out Greeting
 	pattern := "/v1/greetings/{greeting.name}"

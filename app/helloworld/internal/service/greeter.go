@@ -6,7 +6,6 @@ import (
 	"context"
 
 	"github.com/atreus-go/app/helloworld/internal/biz"
-	"github.com/atreus-go/atreus/log"
 	v1 "github.com/atreus-go/idl/helloworld/v1"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -16,16 +15,12 @@ import (
 type GreeterService struct {
 	v1.UnimplementedGreeterServer
 
-	uc  *biz.GreeterUsecase
-	log *log.Helper
+	uc *biz.GreeterUsecase
 }
 
 // NewGreeterService constructs a GreeterService transport adapter.
-func NewGreeterService(uc *biz.GreeterUsecase, logger log.Logger) *GreeterService {
-	return &GreeterService{
-		uc:  uc,
-		log: log.NewHelper(log.With(logger, "module", "helloworld/service/greeter")),
-	}
+func NewGreeterService(uc *biz.GreeterUsecase) *GreeterService {
+	return &GreeterService{uc: uc}
 }
 
 // SayHello handles GET /helloworld/{name} and Greeter.SayHello RPC.
@@ -77,9 +72,35 @@ func (s *GreeterService) ListGreetings(ctx context.Context, req *v1.ListGreeting
 	}, nil
 }
 
-// UpdateGreeting handles PATCH /v1/greetings/{greeting.name}.
+// UpdateGreeting handles PATCH /v1/greetings/{greeting.name} with optional FieldMask partial updates.
 func (s *GreeterService) UpdateGreeting(ctx context.Context, req *v1.UpdateGreetingRequest) (*v1.Greeting, error) {
-	updated, err := s.uc.UpdateGreeting(ctx, convertGreeting(req.GetGreeting()))
+	in := req.GetGreeting()
+	if in == nil {
+		return nil, biz.ErrInvalidArgument
+	}
+
+	do := convertGreeting(in)
+	if mask := req.GetUpdateMask(); mask != nil && len(mask.GetPaths()) > 0 {
+		current, err := s.uc.GetGreeting(ctx, in.GetName())
+		if err != nil {
+			return nil, err
+		}
+		merged := &biz.Greeting{
+			Name:    current.Name,
+			Content: current.Content,
+		}
+		for _, path := range mask.GetPaths() {
+			switch path {
+			case "content", "greeting.content":
+				merged.Content = in.GetContent()
+			default:
+				return nil, biz.ErrInvalidArgument
+			}
+		}
+		do = merged
+	}
+
+	updated, err := s.uc.UpdateGreeting(ctx, do)
 	if err != nil {
 		return nil, err
 	}

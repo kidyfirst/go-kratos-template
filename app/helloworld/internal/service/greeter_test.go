@@ -9,6 +9,7 @@ import (
 	"github.com/atreus-go/app/helloworld/internal/biz"
 	"github.com/atreus-go/atreus/log"
 	v1 "github.com/atreus-go/idl/helloworld/v1"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 )
 
 type stubGreeterRepo struct {
@@ -63,10 +64,10 @@ func (s *stubGreeterRepo) List(_ context.Context, _ ...biz.ListOption) ([]*biz.G
 	return items, len(items), nil
 }
 
-func TestGreeterServiceDTOConversion(t *testing.T) {
+func TestGreeterServiceDTOConversionAndFieldMask(t *testing.T) {
 	logger := log.New(log.WithOutput(io.Discard))
 	uc := biz.NewGreeterUsecase(newStubRepo(), logger)
-	svc := NewGreeterService(uc, logger)
+	svc := NewGreeterService(uc)
 
 	ctx := context.Background()
 
@@ -79,7 +80,7 @@ func TestGreeterServiceDTOConversion(t *testing.T) {
 		t.Fatalf("unexpected HelloReply: %+v", hello)
 	}
 
-	// 2. Full DTO <-> DO CRUD round-trip.
+	// 2. Full DTO <-> DO CRUD round-trip with FieldMask partial update.
 	created, err := svc.CreateGreeting(ctx, &v1.CreateGreetingRequest{
 		Greeting: &v1.Greeting{Name: "Charlie", Content: "Bonjour Charlie!"},
 	})
@@ -95,11 +96,22 @@ func TestGreeterServiceDTOConversion(t *testing.T) {
 		t.Fatalf("ListGreetings failed: %+v (err=%v)", listed, err)
 	}
 
+	// Valid FieldMask update on "content".
 	updated, err := svc.UpdateGreeting(ctx, &v1.UpdateGreetingRequest{
-		Greeting: &v1.Greeting{Name: "Charlie", Content: "Hola Charlie!"},
+		Greeting:   &v1.Greeting{Name: "Charlie", Content: "Hola Charlie!"},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
 	})
 	if err != nil || updated.GetContent() != "Hola Charlie!" {
-		t.Fatalf("UpdateGreeting failed: %+v (err=%v)", updated, err)
+		t.Fatalf("UpdateGreeting with FieldMask failed: %+v (err=%v)", updated, err)
+	}
+
+	// Invalid FieldMask path (immutable field) must return InvalidArgument.
+	_, err = svc.UpdateGreeting(ctx, &v1.UpdateGreetingRequest{
+		Greeting:   &v1.Greeting{Name: "Charlie", Content: "Ignored"},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"created_at"}},
+	})
+	if !v1.IsInvalidArgument(err) {
+		t.Fatalf("expected InvalidArgument for unsupported FieldMask path, got %v", err)
 	}
 
 	if _, err := svc.DeleteGreeting(ctx, &v1.DeleteGreetingRequest{Name: "Charlie"}); err != nil {

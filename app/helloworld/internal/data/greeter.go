@@ -54,7 +54,10 @@ func NewGreeterRepo(data *Data, logger log.Logger) biz.GreeterRepo {
 	}
 }
 
-func (r *greeterRepo) Create(_ context.Context, g *biz.Greeting) (*biz.Greeting, error) {
+func (r *greeterRepo) Create(ctx context.Context, g *biz.Greeting) (*biz.Greeting, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	now := time.Now().UTC()
 
 	r.data.mu.Lock()
@@ -68,7 +71,10 @@ func (r *greeterRepo) Create(_ context.Context, g *biz.Greeting) (*biz.Greeting,
 	return toBiz(po), nil
 }
 
-func (r *greeterRepo) Update(_ context.Context, g *biz.Greeting) (*biz.Greeting, error) {
+func (r *greeterRepo) Update(ctx context.Context, g *biz.Greeting) (*biz.Greeting, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	now := time.Now().UTC()
 
 	r.data.mu.Lock()
@@ -83,7 +89,10 @@ func (r *greeterRepo) Update(_ context.Context, g *biz.Greeting) (*biz.Greeting,
 	return toBiz(po), nil
 }
 
-func (r *greeterRepo) Delete(_ context.Context, name string) error {
+func (r *greeterRepo) Delete(ctx context.Context, name string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	r.data.mu.Lock()
 	defer r.data.mu.Unlock()
 
@@ -94,7 +103,10 @@ func (r *greeterRepo) Delete(_ context.Context, name string) error {
 	return nil
 }
 
-func (r *greeterRepo) FindByName(_ context.Context, name string) (*biz.Greeting, error) {
+func (r *greeterRepo) FindByName(ctx context.Context, name string) (*biz.Greeting, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	r.data.mu.RLock()
 	po, ok := r.data.store[name]
 	r.data.mu.RUnlock()
@@ -104,7 +116,10 @@ func (r *greeterRepo) FindByName(_ context.Context, name string) (*biz.Greeting,
 	return toBiz(po), nil
 }
 
-func (r *greeterRepo) List(_ context.Context, opts ...biz.ListOption) ([]*biz.Greeting, int, error) {
+func (r *greeterRepo) List(ctx context.Context, opts ...biz.ListOption) ([]*biz.Greeting, int, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, 0, err
+	}
 	options, err := biz.ResolveListOptions(opts...)
 	if err != nil {
 		return nil, 0, err

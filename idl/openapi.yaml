@@ -91,7 +91,7 @@ paths:
         patch:
             tags:
                 - Greeter
-            description: UpdateGreeting updates the message of an existing greeting resource.
+            description: UpdateGreeting updates mutable fields of an existing greeting resource (supports FieldMask).
             operationId: Greeter_UpdateGreeting
             parameters:
                 - name: greeting.name
@@ -99,6 +99,11 @@ paths:
                   required: true
                   schema:
                     type: string
+                - name: updateMask
+                  in: query
+                  schema:
+                    type: string
+                    format: field-mask
             requestBody:
                 content:
                     application/json:

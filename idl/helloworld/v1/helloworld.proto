@@ -4,6 +4,7 @@ package helloworld.v1;
 
 import "google/api/annotations.proto";
 import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 import "validate/validate.proto";
 
@@ -46,7 +47,7 @@ service Greeter {
     };
   }
 
-  // UpdateGreeting updates the message of an existing greeting resource.
+  // UpdateGreeting updates mutable fields of an existing greeting resource (supports FieldMask).
   rpc UpdateGreeting (UpdateGreetingRequest) returns (Greeting) {
     option (google.api.http) = {
       patch: "/v1/greetings/{greeting.name}"
@@ -99,6 +100,7 @@ message ListGreetingsReply {
 
 message UpdateGreetingRequest {
   Greeting greeting = 1 [(validate.rules).message.required = true];
+  google.protobuf.FieldMask update_mask = 2;
 }
 
 message DeleteGreetingRequest {
